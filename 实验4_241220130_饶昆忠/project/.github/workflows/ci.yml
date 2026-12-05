@@ -1,0 +1,35 @@
+name: Campus Market Lab 4 CI
+
+# Pushes and pull requests run the same test suite.
+on: [push, pull_request, workflow_dispatch]
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      # Support the course repository and the standalone submission project.
+      - name: Locate project
+        id: project
+        run: |
+          directory='实验4_241220130_饶昆忠/project'
+          if [[ -f campus_market/service.py ]]; then
+            directory='.'
+          fi
+          test -f "$directory/main.py"
+          echo "directory=$directory" >> "$GITHUB_OUTPUT"
+      - name: Compile package
+        working-directory: ${{ steps.project.outputs.directory }}
+        run: python -m compileall -q campus_market main.py
+      # The application and unittest suite use the Python standard library.
+      - name: Run all tests
+        working-directory: ${{ steps.project.outputs.directory }}
+        run: python -m unittest discover -s tests -v
